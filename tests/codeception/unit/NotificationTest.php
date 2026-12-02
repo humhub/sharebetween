@@ -8,6 +8,7 @@
 
 namespace humhub\modules\sharebetween\codeceptionTest\unit;
 
+use humhub\modules\content\helpers\StreamHelper;
 use humhub\modules\content\notifications\ContentCreatedNotification;
 use humhub\modules\notification\components\NotificationBlock;
 use humhub\modules\notification\components\NotificationContext;
@@ -86,9 +87,9 @@ class NotificationTest extends HumHubDbTestCase
     {
         $this->becomeUser('user2');
         $space3 = Space::findOne(['id' => 3]);
-        $service = Yii::$app->user->getIdentity();
-        $this->assertTrue((new ShareService(Post::findOne(['id' => 10]), $service))->create($space3));
-        $this->assertTrue((new ShareService(Post::findOne(['id' => 12]), $service))->create($space3));
+        $user = Yii::$app->user->getIdentity();
+        $this->assertTrue((new ShareService(Post::findOne(['id' => 10]), $user))->create($space3));
+        $this->assertTrue((new ShareService(Post::findOne(['id' => 12]), $user))->create($space3));
 
         $recipient = User::findOne(['username' => 'User1']);
         $row = Notification::find()
@@ -104,7 +105,8 @@ class NotificationTest extends HumHubDbTestCase
 
         $this->assertInstanceOf(SharedContentCreated::class, $notification);
         $this->assertSame(2, $notification->groupCount);
-        $this->assertSame($space3->getUrl(), $notification->getUrl());
+        $this->assertSame(StreamHelper::createUrl($space3), $notification->getUrl());
+        $this->assertSame(StreamHelper::createUrl($space3, [], true), $notification->getUrl(true));
         $this->assertEquals(
             [NotificationBlock::button('View online', $notification->getEntryUrl())],
             $notification->getRenderedBlocks(new NotificationContext(MailTarget::ID)),
