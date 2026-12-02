@@ -8,7 +8,7 @@ Changelog
 - Enh: Colour tokens of the core 1.20 instead of the deprecated ones (humhub/humhub#8707)
 - Enh: Compatibility with the notification API of the core 1.20 (humhub/humhub#8576)
 - Enh: Tabler icons and the new core namespace of `Icon`
-- Fix #93: A grouped "shared N new entries" notification links to the container without a preview
+- Fix #93: A grouped "shared N new entries" notification links to the container without a preview (humhub/humhub#8789)
 
 1.2.1 (October 13, 2026)
 ------------------------
