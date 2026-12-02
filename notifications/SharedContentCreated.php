@@ -8,11 +8,13 @@
 
 namespace humhub\modules\sharebetween\notifications;
 
+use humhub\modules\content\helpers\StreamHelper;
 use humhub\modules\content\notifications\ContentCreatedNotification;
 use humhub\modules\notification\components\BaseNotification;
 use humhub\modules\notification\components\Grouping;
 use humhub\modules\notification\components\MessageParam;
 use humhub\modules\notification\components\NotificationCategory;
+use humhub\modules\notification\components\NotificationContext;
 use humhub\modules\sharebetween\models\Share;
 use humhub\modules\space\models\Space;
 use humhub\modules\user\models\User;
@@ -80,6 +82,37 @@ final class SharedContentCreated extends BaseNotification
             'space' => $name,
             'sourceUser' => $name,
         ];
+    }
+
+    /**
+     * Several new entries lead to the stream of the container where the shares appear, not to the last of them.
+     *
+     * @inheritdoc
+     */
+    public function getUrl(bool $scheme = false): ?string
+    {
+        $container = $this->contentContainer?->polymorphicRelation;
+
+        if ($this->groupCount > 1 && $container !== null) {
+            return StreamHelper::createUrl($container, [], $scheme);
+        }
+
+        return parent::getUrl($scheme);
+    }
+
+    /**
+     * Several new entries show no preview, which would be that of the last one; the "View online" button
+     * is added to the empty blocks, see {@see getRenderedBlocks()}.
+     *
+     * @inheritdoc
+     */
+    public function getBlocks(NotificationContext $context): array
+    {
+        if ($this->groupCount > 1) {
+            return [];
+        }
+
+        return parent::getBlocks($context);
     }
 
     /**

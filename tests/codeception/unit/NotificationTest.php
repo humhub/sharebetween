@@ -8,9 +8,13 @@
 
 namespace humhub\modules\sharebetween\codeceptionTest\unit;
 
+use humhub\modules\content\helpers\StreamHelper;
 use humhub\modules\content\notifications\ContentCreatedNotification;
+use humhub\modules\notification\components\NotificationBlock;
+use humhub\modules\notification\components\NotificationContext;
 use humhub\modules\notification\components\NotificationManager;
 use humhub\modules\notification\models\Notification;
+use humhub\modules\notification\targets\MailTarget;
 use humhub\modules\post\models\Post;
 use humhub\modules\sharebetween\models\Share;
 use humhub\modules\sharebetween\notifications\SharedContentCreated;
@@ -72,6 +76,66 @@ class NotificationTest extends HumHubDbTestCase
         ]);
         $this->assertNotNull($record);
         $this->assertInstanceOf(ContentCreatedNotification::class, NotificationManager::load($record));
+    }
+
+    /**
+     * Two entries shared into one space by one user are grouped by the core (not by hand); the group
+     * leads to the container where they appear, with the "View online" button only, not to the last
+     * share with its preview.
+     */
+    public function testGroupedNotificationLeadsToTheContainerWithoutPreview()
+    {
+        $this->becomeUser('user2');
+        $space3 = Space::findOne(['id' => 3]);
+        $user = Yii::$app->user->getIdentity();
+        $this->assertTrue((new ShareService(Post::findOne(['id' => 10]), $user))->create($space3));
+        $this->assertTrue((new ShareService(Post::findOne(['id' => 12]), $user))->create($space3));
+
+        $recipient = User::findOne(['username' => 'User1']);
+        $row = Notification::find()
+            ->forUser($recipient)
+            ->grouped()
+            ->andWhere([
+                'notification.class' => ContentCreatedNotification::class,
+                'notification.contentcontainer_id' => $space3->contentcontainer_id,
+            ])
+            ->one();
+        $this->assertNotNull($row);
+        $notification = NotificationManager::load($row);
+
+        $this->assertInstanceOf(SharedContentCreated::class, $notification);
+        $this->assertSame(2, $notification->groupCount);
+        $this->assertSame(StreamHelper::createUrl($space3), $notification->getUrl());
+        $this->assertSame(StreamHelper::createUrl($space3, [], true), $notification->getUrl(true));
+        $this->assertEquals(
+            [NotificationBlock::button('View online', $notification->getEntryUrl())],
+            $notification->getRenderedBlocks(new NotificationContext(MailTarget::ID)),
+        );
+    }
+
+    public function testSingleNotificationKeepsItsPreviewAndLink()
+    {
+        $this->becomeUser('user2');
+        $post = Post::findOne(['id' => 10]);
+        $this->assertTrue((new ShareService($post, Yii::$app->user->getIdentity()))->create(Space::findOne(['id' => 3])));
+        $share = $this->findShare($post);
+
+        $record = Notification::findOne([
+            'class' => ContentCreatedNotification::class,
+            'user_id' => User::findOne(['username' => 'User1'])->id,
+            'content_id' => $share->content->id,
+        ]);
+        $this->assertNotNull($record);
+        $notification = NotificationManager::load($record);
+
+        $this->assertInstanceOf(SharedContentCreated::class, $notification);
+        $this->assertSame(1, $notification->groupCount);
+        $this->assertSame($share->content->getUrl(), $notification->getUrl());
+        $this->assertEquals(
+            // a fresh model, like the one of the block: the loaded `content` relation of $share would make them differ
+            [NotificationBlock::contentPreview(Share::findOne(['id' => $share->id])), NotificationBlock::button('View online', $notification->getEntryUrl())],
+            $notification->getBlocks(new NotificationContext(MailTarget::ID)),
+        );
     }
 
     private function findShare(Post $post): Share
