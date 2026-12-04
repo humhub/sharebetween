@@ -5,7 +5,7 @@ return [
     'Content not available' => 'Conteúdo não disponível',
     'Content you create is automatically displayed on your profile.' => 'O conteúdo que você cria é exibido automaticamente no seu perfil.',
     'Select Spaces here on which the content is to be additionally displayed.' => 'Selecione aqui os espaços nos quais o conteúdo deve ser exibido adicionalmente.',
-    'Share' => '➤',
+    'Share' => 'Compartilhar',
     'Share Content' => 'Compartilhar conteúdo',
     'Share this content on your profile stream' => 'Compartilhe este conteúdo no seu perfil',
     'Shared content' => 'Conteúdo compartilhado',
